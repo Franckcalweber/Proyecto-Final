@@ -42,17 +42,10 @@ def obtener_coordenadas(ciudad, idioma="es"):
             "zona_horaria": lugar.get("timezone", "")  
         }
 
-    except requests.exceptions.Timeout:
-        print("Tiempo agotado / Tempo esgotado.")
-        return None
-
-    except requests.exceptions.RequestException:
-        print("Error de conexión / Erro de conexão.")
-        return None
-
-    except (ValueError, KeyError, TypeError):
-        print("Respuesta inválida / Resposta inválida.")
-        return None
+    except requests.exceptions.RequestException as error:
+        raise ConnectionError("Error al consultar coordenadas") from error
+    except (ValueError, KeyError, TypeError) as error:
+        raise ConnectionError("Respuesta inválida de geocodificación") from error
 
 
 def obtener_clima(lat, lon, zona_horaria="auto"):
@@ -74,8 +67,8 @@ def obtener_clima(lat, lon, zona_horaria="auto"):
         return datos["current"]["temperature_2m"]
 
     except (requests.exceptions.RequestException,
-            ValueError, KeyError, TypeError):
-        return None
+            ValueError, KeyError, TypeError) as error:
+        raise ConnectionError("Error al consultar clima") from error
 
 
 def obtener_datos_pais(codigo):
@@ -93,6 +86,9 @@ def obtener_datos_pais(codigo):
 
         datos = respuesta.json()
 
+        if isinstance(datos, list):
+            datos = datos[0] if datos else {}
+
         capitales = datos.get("capital") or []
         monedas = datos.get("currencies") or {}
         moneda = next(iter(monedas.values()), {})
@@ -104,21 +100,14 @@ def obtener_datos_pais(codigo):
         }
 
     except (requests.exceptions.RequestException,
-            ValueError, KeyError, TypeError, AttributeError):
-        return None
+            ValueError, KeyError, TypeError, AttributeError) as error:
+        raise ConnectionError("Error al consultar país") from error
 
 
 def obtener_hora(zona_horaria):
-    parametros = {"timeZone":zona_horaria}
     try:
-         respuesta = requests.get(HORA,params=parametros, timeout=10)
-         datos = respuesta.json()
-         return datos["time"][:5]
-    except requests.exceptions.RequestException as erro:
-        print(f"eror al consultar la hora:{erro}")
-        return None
-#print(obtener_hora("America/Sao_Paulo"))
-    
-
-    
-
+        respuesta = requests.get(HORA, params={"timeZone": zona_horaria}, timeout=10)
+        respuesta.raise_for_status()
+        return respuesta.json()["time"][:5]
+    except (requests.exceptions.RequestException, ValueError, KeyError, TypeError) as error:
+        raise ConnectionError("Error al consultar hora") from error

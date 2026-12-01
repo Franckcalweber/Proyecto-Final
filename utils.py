@@ -1,72 +1,36 @@
+"""Funciones de cálculo de distancias y tiempos."""
+from math import radians, sin, cos, asin, sqrt
 
-"""
-utils.py
-Funciones para calcular distancias y tiempos de viaje.
-"""
-
-from geopy.distance import geodesic
+R = 6371
+VELOCIDAD_AVION = 800  # km/h
+VELOCIDAD_AUTO = 80  # km/h
+VELOCIDAD_PIE = 5  # km/h, ritmo promedio de caminata
 
 
 def calcular_distancia(lat1, lon1, lat2, lon2):
-    """Calcula la distancia entre dos ciudades en kilómetros."""
-    origen_coordenadas = (lat1, lon1)
-    destino_coordenadas = (lat2, lon2)
-
-    distancia = geodesic(
-        origen_coordenadas,
-        destino_coordenadas
-    )
-
-    return distancia.kilometers
+    """Devuelve la distancia aproximada en línea recta, en km."""
+    lat1, lon1, lat2, lon2 = map(radians, (lat1, lon1, lat2, lon2))
+    a = sin((lat2-lat1)/2)**2 + cos(lat1)*cos(lat2)*sin((lon2-lon1)/2)**2
+    return 2 * R * asin(sqrt(max(0, min(1, a))))
 
 
 def convertir_a_millas(distancia_km):
-    """Convierte una distancia de kilómetros a millas."""
     return distancia_km / 1.609344
 
 
 def calcular_tiempo_vuelo(distancia_km):
-    """Estima el vuelo a una velocidad de 850 km/h."""
-    tiempo_vuelo = distancia_km / 850
-
-    minutos_totales = round(tiempo_vuelo * 60)
-    horas = minutos_totales // 60
-    minutos = minutos_totales % 60
-
-    return horas, minutos
-
-from geopy.distance import geodesic
+    return distancia_km / VELOCIDAD_AVION
 
 
-def calcular_distancia(origem_cordenadas, destino_cordenadas):
-    """
-    Calcula la distancia entre dos ciudades en kilómetros y millas,
-    además del tiempo estimado de vuelo a 850 km/h.
-    """
+def calcular_tiempo_auto(distancia_km):
+    return distancia_km / VELOCIDAD_AUTO
 
-    # Calcular distancia geográfica
-    distancia = geodesic(origem_cordenadas, destino_cordenadas)
 
-    distancia_km = distancia.kilometers
-    distancia_mlh = distancia.miles
+def calcular_tiempo_pie(distancia_km):
+    return distancia_km / VELOCIDAD_PIE
 
-    # Calcular tiempo estimado de vuelo
-    tempo_voo = distancia_km / 850
 
-    horas_de_voo = int(tempo_voo)
-    minutos_de_voo = round((tempo_voo - horas_de_voo) * 60)
-
-    if minutos_de_voo == 60:
-        horas_de_voo += 1
-        minutos_de_voo = 0
-
-    # Mostrar resultados
-    print(f"Distancia da viagem: {distancia_km:.2f} km")
-    print(f"Distancia da viagem: {distancia_mlh:.2f} milhas")
-    print(
-        f"Tempo estimado de voo: "
-        f"{horas_de_voo} horas e {minutos_de_voo} minutos"
-    )
-
-    # Devolver resultados para utilizarlos en otras funciones
-    return distancia_km, distancia_mlh, horas_de_voo, minutos_de_voo
+def formatear_tiempo(horas_decimales):
+    minutos_totales = round(horas_decimales * 60)
+    horas, minutos = divmod(minutos_totales, 60)
+    return f"{horas} h {minutos} min"

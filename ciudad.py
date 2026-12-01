@@ -14,14 +14,10 @@ class Ciudad:
 
     def distancia_a(self, otra):
         """Calcula y devuelve la distancia en kilómetros."""
-        origen = (self.latitud, self.longitud)
-        destino = (otra.latitud, otra.longitud)
-
-        distancia_km, _, _, _ = calcular_distancia(
-            origen, destino
+        return calcular_distancia(
+            self.latitud, self.longitud,
+            otra.latitud, otra.longitud
         )
-
-        return distancia_km
 
     def __str__(self):
         """Devuelve una representación legible de la ciudad."""

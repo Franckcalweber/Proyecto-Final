@@ -7,7 +7,8 @@ Idiomas: Español y Portugués
 """
 
 from ciudad import Ciudad
-from utils import calcular_distancia
+from utils import (convertir_a_millas, calcular_tiempo_vuelo,
+                   calcular_tiempo_auto, calcular_tiempo_pie, formatear_tiempo)
 from api import obtener_coordenadas, obtener_clima, obtener_datos_pais
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -50,7 +51,7 @@ def buscar_ciudad(idioma, mensaje):
 
         if datos is None:
             print("Ciudad no encontrada / Cidade não encontrada.")
-            continue
+            return None
 
         ciudad = Ciudad(
             datos["nombre"],
@@ -191,75 +192,64 @@ def planear_viaje(idioma):
     print(f"Transporte: {transporte}")
     print("======================================")
 
-    # Buscar coordenadas y crear objetos Ciudad.
-    datos_origen = obtener_coordenadas(nombre_origen, idioma)
-    datos_destino = obtener_coordenadas(nombre_destino, idioma)
+    try:
+        datos_origen = obtener_coordenadas(nombre_origen, idioma)
+        if datos_origen is None:
+            print("Origen no encontrado / Origem não encontrada.")
+            return
+        datos_destino = obtener_coordenadas(nombre_destino, idioma)
+        if datos_destino is None:
+            print("Destino no encontrado / Destino não encontrado.")
+            return
+    except ConnectionError:
+        print("Error de conexión o de API / Erro de conexão ou de API.")
+        return
 
-    if datos_origen is None:
-        print("\nOrigen no encontrado / Origem não encontrada.")
-        origen, datos_origen = buscar_ciudad(idioma, origen_texto)
-    else:
-        origen = Ciudad(
-            datos_origen["nombre"],
-            datos_origen["pais"],
-            datos_origen["lat"],
-            datos_origen["lon"]
-        )
-
-    if datos_destino is None:
-        print("\nDestino no encontrado / Destino não encontrado.")
-        destino, datos_destino = buscar_ciudad(idioma, destino_texto)
-    else:
-        destino = Ciudad(
-            datos_destino["nombre"],
-            datos_destino["pais"],
-            datos_destino["lat"],
-            datos_destino["lon"]
-        )
-
-    print("\n========== CIUDADES / CIDADES ==========")
-    print(f"Origen / Origem: {origen}")
-    print(f"Destino: {destino}")
-
-    # Requisito principal del Paso 7:
-    # calcular distancia usando un método del objeto.
+    origen = Ciudad(datos_origen["nombre"], datos_origen["pais"],
+                    datos_origen["lat"], datos_origen["lon"])
+    destino = Ciudad(datos_destino["nombre"], datos_destino["pais"],
+                     datos_destino["lat"], datos_destino["lon"])
     distancia_km = origen.distancia_a(destino)
-
-    # El utils.py de tu compañero devuelve cuatro valores.
-    # Reutilizamos esa función para obtener millas y tiempo.
-    coordenadas_origen = (origen.latitud, origen.longitud)
-    coordenadas_destino = (destino.latitud, destino.longitud)
-
-    _, distancia_millas, horas, minutos = calcular_distancia(
-        coordenadas_origen,
-        coordenadas_destino
-    )
+    vuelo = formatear_tiempo(calcular_tiempo_vuelo(distancia_km))
+    auto = formatear_tiempo(calcular_tiempo_auto(distancia_km))
+    pie = formatear_tiempo(calcular_tiempo_pie(distancia_km))
 
     print("\n========== RESULTADOS ==========")
-
+    print(f"Origen / Origem: {origen}")
+    print(f"Destino: {destino}")
     if unidad == "km":
         print(f"Distancia: {distancia_km:.2f} km")
     else:
-        print(f"Distancia: {distancia_millas:.2f} millas")
-
-    if transporte == "1":
-        if idioma == "es":
-            print(f"Tiempo estimado de vuelo: {horas} h {minutos} min")
-        else:
-            print(f"Tempo estimado de voo: {horas} h {minutos} min")
+        etiqueta = "millas" if idioma == "es" else "milhas"
+        print(f"Distancia: {convertir_a_millas(distancia_km):.2f} {etiqueta}")
+    if idioma == "es":
+        print(f"Tiempo estimado en avión: {vuelo}")
+        print(f"Tiempo estimado en auto: {auto}")
+        if transporte == "3":
+            print(f"Tiempo estimado a pie: {pie}")
+        print("Distancia aproximada en línea recta, no por carretera.")
+        print("Los tiempos son teóricos; no garantizan una ruta transitable.")
     else:
-        if idioma == "es":
-            print(
-                "Tiempo de viaje por carretera o a pie "
-                "no disponible en esta versión."
-            )
-        else:
-            print(
-                "Tempo de viagem de carro ou a pé "
-                "indisponível nesta versão."
-            )
-
+        print(f"Tempo estimado de avião: {vuelo}")
+        print(f"Tempo estimado de carro: {auto}")
+        if transporte == "3":
+            print(f"Tempo estimado a pé: {pie}")
+        print("Distância aproximada em linha reta, não por estrada.")
+        print("Os tempos são teóricos; não garantem uma rota transitável.")
     print("================================")
+
+
+def consultar_ciudad(idioma):
+    mensaje = "Nombre de la ciudad: " if idioma == "es" else "Nome da cidade: "
+    try:
+        resultado = buscar_ciudad(idioma, mensaje)
+        if resultado is None:
+            return
+        ciudad, datos = resultado
+        mostrar_informacion(ciudad, datos, idioma)
+    except ConnectionError:
+        print("Error de conexión o de API / Erro de conexão ou de API.")
+        return
 
 
 def main():
@@ -288,13 +278,7 @@ def main():
             planear_viaje(idioma)
 
         elif opcion == "2":
-            if idioma == "es":
-                mensaje = "Nombre de la ciudad: "
-            else:
-                mensaje = "Nome da cidade: "
-
-            ciudad, datos = buscar_ciudad(idioma, mensaje)
-            mostrar_informacion(ciudad, datos, idioma)
+            consultar_ciudad(idioma)
 
         elif opcion == "3":
             if idioma == "es":
