@@ -4,10 +4,11 @@
 """Consultas a APIs públicas para Información del Viajero."""
 
 import requests
-
+from datetime import datetime
+from zoneinfo import ZoneInfo
 GEOCODING = "https://geocoding-api.open-meteo.com/v1/search"
 CLIMA = "https://api.open-meteo.com/v1/forecast"
-PAISES = "https://restcountries.com/v3.1/alpha/"
+PAISES = "https://countries.dev/alpha/"
 HORA = "https://timeapi.io/api/v1/time/current/zone"
 
 def obtener_coordenadas(ciudad, idioma="es"):
@@ -25,7 +26,7 @@ def obtener_coordenadas(ciudad, idioma="es"):
         )
         respuesta.raise_for_status()
         datos = respuesta.json()
-
+ 
         resultados = datos.get("results", [])
 
         if not resultados:
@@ -69,7 +70,7 @@ def obtener_clima(lat, lon, zona_horaria="auto"):
             CLIMA, params=parametros, timeout=10
         )
         respuesta.raise_for_status()
-
+        #print(respuesta.raise_for_status)
         datos = respuesta.json()
         return datos["current"]["temperature_2m"]
 
@@ -86,39 +87,47 @@ def obtener_datos_pais(codigo):
     try:
         respuesta = requests.get(
             PAISES + codigo,
-            params={"fields": "capital,currencies"},
             timeout=10
         )
         respuesta.raise_for_status()
 
         datos = respuesta.json()
+        #print(datos)
 
-        capitales = datos.get("capital") or []
-        monedas = datos.get("currencies") or {}
-        moneda = next(iter(monedas.values()), {})
+        capitales = datos["capital"]
+        monedas = datos["currencies"][0]["name"]
+        idioma = datos["languages"][0]["name"]
 
         return {
-            "capital": capitales[0] if capitales else None,
-            "moneda": moneda.get("name"),
-            "simbolo": moneda.get("symbol", "")
+            "capital": capitales if capitales else None,
+            "moneda": monedas,
+            "lingua": idioma
         }
 
     except (requests.exceptions.RequestException,
-            ValueError, KeyError, TypeError, AttributeError):
+            ValueError, KeyError, TypeError, AttributeError) as erro:
+        print(erro)
         return None
-
+    
 
 def obtener_hora(zona_horaria):
-    parametros = {"timeZone":zona_horaria}
     try:
-         respuesta = requests.get(HORA,params=parametros, timeout=10)
-         datos = respuesta.json()
-         return datos["time"][:5]
-    except requests.exceptions.RequestException as erro:
-        print(f"eror al consultar la hora:{erro}")
-        return None
-#print(obtener_hora("America/Sao_Paulo"))
-    
+        hora_atual = datetime.now(ZoneInfo(zona_horaria))
+        return hora_atual.strftime("%H:%M")
+    except Exception as error:
+                print(error)
+                
+                return None
 
-    
 
+def calcular_tiempo_vuelo(distancia_km):
+    tempo = distancia_km / 850
+    horas = int(tempo)
+    parte_decimal = tempo - horas 
+    minutos = round(parte_decimal * 60)
+    
+    if minutos == 60:
+        horas == + 1
+        minutos = 0
+         
+    return horas, minutos
