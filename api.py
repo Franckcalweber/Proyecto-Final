@@ -6,6 +6,7 @@
 import requests
 from datetime import datetime
 from zoneinfo import ZoneInfo
+
 GEOCODING = "https://geocoding-api.open-meteo.com/v1/search"
 CLIMA = "https://api.open-meteo.com/v1/forecast"
 PAISES = "https://countries.dev/alpha/"
