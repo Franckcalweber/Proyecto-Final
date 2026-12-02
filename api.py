@@ -43,17 +43,10 @@ def obtener_coordenadas(ciudad, idioma="es"):
             "zona_horaria": lugar.get("timezone", "")  
         }
 
-    except requests.exceptions.Timeout:
-        print("Tiempo agotado / Tempo esgotado.")
-        return None
-
-    except requests.exceptions.RequestException:
-        print("Error de conexión / Erro de conexão.")
-        return None
-
-    except (ValueError, KeyError, TypeError):
-        print("Respuesta inválida / Resposta inválida.")
-        return None
+    except requests.exceptions.RequestException as error:
+        raise ConnectionError("Error al consultar coordenadas") from error
+    except (ValueError, KeyError, TypeError) as error:
+        raise ConnectionError("Respuesta inválida de geocodificación") from error
 
 
 def obtener_clima(lat, lon, zona_horaria="auto"):
@@ -67,7 +60,7 @@ def obtener_clima(lat, lon, zona_horaria="auto"):
 
     try:
         respuesta = requests.get(
-            CLIMA, params=parametros, timeout=10
+            CLIMA, params=parametros, timeout=30
         )
         respuesta.raise_for_status()
         #print(respuesta.raise_for_status)
@@ -75,8 +68,8 @@ def obtener_clima(lat, lon, zona_horaria="auto"):
         return datos["current"]["temperature_2m"]
 
     except (requests.exceptions.RequestException,
-            ValueError, KeyError, TypeError):
-        return None
+            ValueError, KeyError, TypeError) as error:
+        raise ConnectionError("Error al consultar clima") from error
 
 
 def obtener_datos_pais(codigo):
