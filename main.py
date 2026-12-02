@@ -13,6 +13,47 @@ from api import obtener_coordenadas, obtener_clima, obtener_datos_pais
 from datetime import datetime
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
 
+def mostrar_bienvenida(idioma):
+    if idioma == "es":
+        print("""
+══════════════════════════════════════════
+       🌎 INFORMACIÓN DEL VIAJERO 🌎
+══════════════════════════════════════════
+
+¡Bienvenido a tu próxima aventura!
+
+Explora nuevos destinos, descubre diferentes
+culturas y planifica tu próximo viaje.
+
+Calcula distancias, estima tiempos de viaje
+y descubre información sobre cualquier ciudad.
+
+¡El mundo está a tu alcance!
+Tu próximo destino comienza aquí. ✈️
+
+══════════════════════════════════════════
+""")
+
+    elif idioma == "pt":
+        print("""
+══════════════════════════════════════════
+       🌎 INFORMAÇÕES DO VIAJANTE 🌎
+══════════════════════════════════════════
+
+Bem-vindo à sua próxima aventura!
+
+Explore novos destinos, descubra diferentes
+culturas e planeje sua próxima viagem.
+
+Calcule distâncias, estime tempos de viagem
+e descubra informações sobre qualquer cidade.
+
+O mundo está ao seu alcance!
+Seu próximo destino começa aqui. ✈️
+
+══════════════════════════════════════════
+""")
+
 
 def seleccionar_idioma():
     """Permite elegir el idioma del programa."""
